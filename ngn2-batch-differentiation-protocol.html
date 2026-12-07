@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NGN2 Batch Differentiation Protocol</title>
+<!--
+  =====================================================================
+  HOW TO EDIT THIS FILE
+  ---------------------------------------------------------------------
+  * Each tab is one <section class="tab-panel" id="..."> below.
+    The tab buttons at the top are built automatically from the
+    data-tab-label attribute of each section, so to add a tab, copy a
+    <section> block and give it a new id and data-tab-label.
+  * Reagents are <div class="card"> blocks in the "reagents" section.
+  * Warnings:  <div class="callout warn">...</div>
+    Tips:      <div class="callout tip">...</div>
+  * Nested steps use plain <ol>: type="a" for letters, type="i" for
+    roman numerals. Numbering is automatic.
+  * You can also click "Edit" on the page, type changes directly,
+    then "Download" to save an updated copy of this file.
+  =====================================================================
+-->
+<style>
+  /* Colors taken from the Word file. Change a value here to restyle everything. */
+  :root {
+    --navy: #1f4e79;
+    --blue: #2e75b6;
+    --ink: #222222;
+    --muted: #888888;
+    --rule: #c9d6e3;
+    --card-bg: #f7f9fc;
+    --head-bg: #1f4e79;
+    --stripe: #eef4fb;
+    --warn: #c55a11;
+    --warn-bg: #fdf3ec;
+    --tip: #375623;
+    --tip-bg: #eef5ea;
+    --sans: Arial, Helvetica, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #e9edf1;
+    font-family: var(--sans);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  /* ---------- Header + tab bar ---------- */
+  header {
+    background: #fff;
+    border-bottom: 1px solid var(--rule);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .header-inner { max-width: 960px; margin: 0 auto; padding: 16px 24px 0; }
+  .title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1.doc-title { color: var(--navy); font-size: 24px; margin: 0; }
+  .doc-subtitle { color: var(--muted); font-style: italic; font-size: 13px; margin: 2px 0 10px; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .actions button {
+    font: inherit; font-size: 13px; padding: 5px 12px; cursor: pointer;
+    border: 1px solid var(--rule); background: #fff; color: var(--navy); border-radius: 4px;
+  }
+  .actions button:hover { background: var(--stripe); }
+  .actions button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  nav.tabs { display: flex; gap: 2px; overflow-x: auto; }
+  nav.tabs button {
+    font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer;
+    padding: 9px 16px; border: none; background: transparent; color: var(--muted);
+    border-bottom: 3px solid transparent;
+  }
+  nav.tabs button:hover { color: var(--navy); }
+  nav.tabs button.active { color: var(--navy); font-weight: bold; border-bottom-color: var(--blue); }
+
+  /* ---------- Content ---------- */
+  main { max-width: 960px; margin: 20px auto 60px; padding: 0 24px; }
+  .tab-panel {
+    display: none; background: #fff; padding: 28px 36px 36px;
+    border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  }
+  .tab-panel.active { display: block; }
+
+  /* Sub-tabs: one per step heading inside a section */
+  .subnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
+  .subnav button {
+    font: inherit; font-size: 13px; cursor: pointer; padding: 5px 12px;
+    border: 1px solid var(--rule); border-radius: 999px; background: #fff; color: var(--navy);
+  }
+  .subnav button:hover { background: var(--stripe); }
+  .subnav button.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .subtab { display: none; }
+  .subtab.active, .tab-panel.show-all .subtab { display: block; }
+  .stepper { display: flex; justify-content: space-between; margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--rule); }
+  .stepper button { font: inherit; font-size: 13px; cursor: pointer; border: none; background: none; color: var(--blue); padding: 4px 0; }
+  .stepper button:disabled { visibility: hidden; }
+  .tab-panel.show-all .stepper { display: none; }
+
+  h2 { color: var(--navy); font-size: 21px; margin: 0 0 6px; padding-bottom: 6px; border-bottom: 2px solid var(--navy); }
+  h3 { color: var(--blue); font-size: 17px; margin: 26px 0 6px; }
+  h4 { color: var(--blue); font-size: 15px; margin: 18px 0 4px; }
+  p { margin: 6px 0; }
+  .lead { color: #444; }
+  .goal { color: #444; }
+  .goal b { color: var(--navy); }
+
+  ol, ul { margin: 6px 0; padding-left: 26px; }
+  li { margin: 3px 0; }
+  li > ol, li > ul { margin: 4px 0 6px; }
+  .note { color: #555; font-style: italic; }
+
+  /* Reagent cards (replace the ____ dividers in the Word file) */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 14px 0; }
+  .card {
+    background: var(--card-bg); border: 1px solid var(--rule); border-left: 4px solid var(--blue);
+    border-radius: 4px; padding: 10px 14px; font-size: 14px;
+  }
+  .card.wide { grid-column: 1 / -1; }
+  .card h4 { margin: 0 0 4px; color: var(--navy); }
+  .card .cat { color: var(--muted); font-weight: normal; font-size: 13px; }
+  .card dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 4px 0 0; }
+  .card dt { font-weight: bold; color: #444; }
+  .card dd { margin: 0; }
+  .card ul, .card ol { padding-left: 20px; }
+
+  /* Tables */
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 8px; font-size: 14px; }
+  th { background: var(--head-bg); color: #fff; text-align: left; padding: 7px 10px; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--rule); }
+  tbody tr:nth-child(even) td { background: var(--stripe); }
+
+  /* Media recipe box */
+  .recipe { border: 1px solid var(--rule); border-radius: 4px; padding: 4px 14px 10px; margin: 8px 0; }
+  .recipe ul { list-style: none; padding-left: 0; }
+  .recipe li { padding: 3px 0; border-bottom: 1px dashed var(--rule); }
+  .recipe li:last-child { border-bottom: none; }
+  .divider { text-align: center; color: var(--muted); font-size: 13px; margin: 6px 0; letter-spacing: 1px; }
+
+  /* Callouts */
+  .callout { border-radius: 4px; padding: 8px 12px; margin: 10px 0; font-style: italic; font-size: 14px; }
+  .callout.warn { background: var(--warn-bg); color: var(--warn); border-left: 4px solid var(--warn); }
+  .callout.tip { background: var(--tip-bg); color: var(--tip); border-left: 4px solid var(--tip); }
+  .inline-warn { color: var(--warn); font-style: italic; }
+
+  /* Edit mode */
+  body.editing main [contenteditable="true"] { outline: 2px dashed var(--blue); outline-offset: 6px; }
+  .edit-banner { display: none; background: #fff8d6; color: #6b5200; font-size: 13px; text-align: center; padding: 6px; }
+  body.editing .edit-banner { display: block; }
+
+  /* Print: current tab only, unless "Print all" is used */
+  @media print {
+    @page { size: letter; margin: 0.6in; }
+    body { background: #fff; font-size: 12px; }
+    header { position: static; border: none; }
+    nav.tabs, .actions, .edit-banner, .subnav, .stepper { display: none !important; }
+    .subtab { display: block !important; }
+    main { margin: 0; padding: 0; max-width: none; }
+    .tab-panel { box-shadow: none; padding: 0; }
+    body.print-all .tab-panel { display: block; page-break-after: always; }
+    body.print-all .tab-panel:last-child { page-break-after: auto; }
+    h3, h4, .card, table, .callout { page-break-inside: avoid; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="edit-banner">Edit mode is on: click any text to change it. Click "Download" to save a copy, then upload it to GitHub.</div>
+  <div class="header-inner">
+    <div class="title-row">
+      <div>
+        <h1 class="doc-title">NGN2 Batch Differentiation Protocol</h1>
+        <p class="doc-subtitle">Adapted from Wainger Lab / Ward Lab / JAX &nbsp;|&nbsp; Last edited: January 2026</p>
+      </div>
+      <div class="actions">
+        <button id="btn-edit" type="button">Edit</button>
+        <button id="btn-download" type="button">Download</button>
+        <button id="btn-print" type="button">Print tab</button>
+        <button id="btn-print-all" type="button">Print all</button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</header>
+
+<main>
+
+<!-- =====================================================================
+     TAB: OVERVIEW
+     ===================================================================== -->
+<section class="tab-panel" id="overview" data-tab-label="Overview">
+  <h2>Overview</h2>
+  <p>This protocol converts NGN2-integrated iPSCs into excitatory/glutamatergic cortical-like neurons using doxycycline-inducible expression of NGN2. Adding doxycycline on Day 0 triggers differentiation. By Day 3, cells are partially differentiated and can be frozen in bulk or seeded directly for long-term culture and experiments.</p>
+
+  <h3>At a glance</h3>
+  <table>
+    <thead><tr><th>Day</th><th>What happens</th><th>Media</th><th>Section</th></tr></thead>
+    <tbody>
+      <tr><td>Before Day 0</td><td>Thaw and expand iPSC-NGN2 cells to 90% confluency</td><td>StemFlex (+ CEPT on thaw)</td><td>3, Step 1</td></tr>
+      <tr><td>Day 0</td><td>Dissociate and replate with Dox to start differentiation</td><td>IM + Dox + CEPT</td><td>3, Step 2</td></tr>
+      <tr><td>Day 1</td><td>Full media change, remove CEPT</td><td>IM + Dox</td><td>3, Step 3</td></tr>
+      <tr><td>Day 3</td><td>Harvest and freeze cells for the bank</td><td>Day 3 Transition Media</td><td>3, Step 4</td></tr>
+      <tr><td>Thaw day</td><td>Thaw Day 3 cells onto PLO + Laminin plates</td><td>Day 3 Transition Media</td><td>4, Steps 0&ndash;1</td></tr>
+      <tr><td>Day 4</td><td>Full media change (by serial half changes)</td><td>LTM + Dox + Aphidicolin + Laminin</td><td>4, Step 2</td></tr>
+      <tr><td>Day 7 onward</td><td>Half media change every 3 days</td><td>LTM + Laminin (D7 media)</td><td>4, Steps 3&ndash;4</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- =====================================================================
+     TAB: SECTION 1 - REAGENT PREPARATION
+     ===================================================================== -->
+<section class="tab-panel" id="reagents" data-tab-label="1. Reagent Preparation">
+  <h2>Section 1 &mdash; Reagent Preparation</h2>
+  <p class="lead">Prepare the following media stocks in advance. Add point-of-use additives fresh each time.</p>
+
+  <div class="cards">
+
+    <div class="card">
+      <h4>Doxycycline (DOX) <span class="cat">[Sigma-Aldrich, Catalog #: D9891]</span></h4>
+      <dl>
+        <dt>Stock</dt><dd>20 mg/mL in sterile H&#8322;O</dd>
+        <dt>Prep</dt><dd>500 mg DOX + 25 mL sterile water</dd>
+        <dt>Aliquot</dt><dd>1 mL and store at &minus;20 &deg;C, light protected</dd>
+        <dt>Use</dt><dd>1 &micro;L / 10 mL media &rarr; 2 &micro;g/mL final</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h4>Aphidicolin <span class="cat">[Cell Signaling, Catalog #: 32774]</span></h4>
+      <dl>
+        <dt>Stock</dt><dd>5 mM in DMSO</dd>
+        <dt>Prep</dt><dd>Add 590 &micro;L DMSO to vial with 1 mg. Reconstitute at RT for 30 mins on nutator.</dd>
+        <dt>Aliquot</dt><dd>10 &micro;L and store at &minus;80 &deg;C</dd>
+        <dt>Typical use</dt><dd>10 &micro;L / 10 mL media (5 &micro;M)</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h4>CEPT (1000X) <span class="cat">[Thermo, Catalog #: A56799]</span></h4>
+      <dl>
+        <dt>Aliquot</dt><dd>10 &micro;L and store at &minus;80 &deg;C</dd>
+        <dt>Use</dt><dd>10 &micro;L / 10 mL media</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h4>iPSC Media</h4>
+      <ul>
+        <li>StemFlex Medium [Thermo Fisher, Catalog #: A3349401]</li>
+        <li>StemFlex Supplement (included)</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h4>Accutase <span class="cat">[Gibco, #A11105-01]</span></h4>
+      <dl>
+        <dt>Aliquot</dt><dd>5 mL and store at &minus;20 &deg;C</dd>
+        <dt>Use</dt><dd>1:3 dilution in PBS</dd>
+        <dt>Storage</dt><dd>Can be stored at 4 &deg;C for 1 month after dilution</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h4>PBS <span class="cat">[Thermo Fisher, Catalog #: 10010023]</span></h4>
+    </div>
+
+    <div class="card">
+      <h4>Neuron Media components</h4>
+      <ul>
+        <li>DMEM / F12 [Gibco, #11320-082]</li>
+        <li>N2 Supplement [Gibco, #17502-048] @ &minus;20 &deg;C</li>
+        <li>Non-essential Amino Acids (100X) [Invitrogen, #11140-050] @ 4 &deg;C</li>
+        <li>GlutaMax 100X [Gibco, #35050-061] @ RT</li>
+        <li>Neurobasal (no glutamine) [Gibco, #21103-049]</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h4>Reconstitution Reagent for growth factors</h4>
+      <dl>
+        <dt>Reagent</dt><dd>BSA [Sigma-Aldrich, Catalog #: A9418]</dd>
+        <dt>Prep</dt><dd>0.1% BSA in PBS [50 mg BSA in 50 mL PBS]</dd>
+        <dt>Storage</dt><dd>Filter sterilize and store at &minus;20 &deg;C as 10 mL aliquots</dd>
+      </dl>
+    </div>
+
+    <div class="card wide">
+      <h4>Growth Factors</h4>
+      <table>
+        <thead><tr><th>Reagent</th><th>Vendor</th><th>Cat no.</th><th>[Stock]</th><th>[Final]</th><th>Dilution</th></tr></thead>
+        <tbody>
+          <tr><td>BDNF</td><td>Peprotech</td><td>450-02</td><td>10 &micro;g/mL in 0.1% BSA/PBS</td><td>10 ng/mL</td><td>1:1000</td></tr>
+          <tr><td>CNTF</td><td>Peprotech</td><td>450-13</td><td>10 &micro;g/mL in 0.1% BSA/PBS</td><td>10 ng/mL</td><td>1:1000</td></tr>
+          <tr><td>GDNF</td><td>Peprotech</td><td>450-10</td><td>10 &micro;g/mL in 0.1% BSA/PBS</td><td>10 ng/mL</td><td>1:1000</td></tr>
+          <tr><td>NT3</td><td>Peprotech</td><td>450-03-10UG</td><td>10 &micro;g/mL in 0.1% BSA/PBS</td><td>10 ng/mL</td><td>1:1000</td></tr>
+        </tbody>
+      </table>
+      <p>Store all growth factors at &minus;80 &deg;C as 10, 20 or 50 &micro;L aliquots. Do not freeze-thaw more than 2x.</p>
+    </div>
+
+    <div class="card wide">
+      <h4>Buffer Saline components</h4>
+      <ul>
+        <li>0.5 M Borate Buffer [Boston BioProducts, #BB-66 (low-endotoxin: #BB-66-LT)]: 20 mL</li>
+        <li>5 M NaCl [Teknova S0268]: 750 &micro;L</li>
+        <li>ddH&#8322;O: 30 mL</li>
+      </ul>
+      <p><b>Or if you want to do it from powders</b></p>
+      <ul>
+        <li>Boric Acid [Sigma, Catalog #: B6768]</li>
+        <li>Sodium Tetraborate [Sigma, Catalog #: B3545]</li>
+        <li>NaCl [Sigma, Catalog #: S7653]</li>
+      </ul>
+      <p>Used to prepare borate buffer pH 8.4 for PLO:</p>
+      <ol>
+        <li>100 mM Boric acid [Sigma, #B6768], 3.09 g</li>
+        <li>25 mM Sodium tetraborate decahydrate [Sigma, #B3545], 4.77 g</li>
+        <li>75 mM Sodium chloride [Sigma, #S7653], 2.19 g</li>
+        <li>Water to 500 mL</li>
+      </ol>
+    </div>
+  </div>
+
+  <h3>Plate Coating</h3>
+  <div class="cards">
+    <div class="card">
+      <h4>Poly-L-Ornithine (PLO) <span class="cat">[Sigma-Aldrich, Catalog #: P3655]</span></h4>
+      <dl>
+        <dt>Stock</dt><dd>1 mg/mL in borate buffer</dd>
+        <dt>Prep</dt><dd>10 mg PLO + 10 mL borate buffer (pH 8.4)</dd>
+        <dt>Aliquot</dt><dd>1 mL and store at &minus;80 &deg;C</dd>
+        <dt>Coating</dt><dd>0.1 mg/mL in sterile water (this would make 10% borate buffer)</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h4>Laminin <span class="cat">[Gibco, Catalog #: 23017-015]</span></h4>
+      <dl>
+        <dt>Stock</dt><dd>1 mg/mL</dd>
+        <dt>Aliquot</dt><dd>50 &micro;L and store at &minus;80 &deg;C</dd>
+        <dt>In media</dt><dd>1 &micro;g/mL final</dd>
+        <dt>Coating</dt><dd>5 &micro;g/mL final in PBS</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h4>Corning&reg; Synthemax&reg; II-SC Substrate <span class="cat">[Corning #3535]</span></h4>
+      <dl>
+        <dt>Stock</dt><dd>1 mg/mL in water</dd>
+        <dt>Prep</dt><dd>Reconstitute 10 mg vial in 10 mL ddH&#8322;O</dd>
+        <dt>Aliquot</dt><dd>1 mL and store at &minus;80 &deg;C</dd>
+        <dt>Coating</dt><dd>0.05 mg/mL final in ddH&#8322;O (1:20 dilution of stock in water)</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     TAB: SECTION 2 - MEDIA PREPARATION
+     ===================================================================== -->
+<section class="tab-panel" id="media" data-tab-label="2. Media Preparation">
+  <h2>Section 2 &mdash; Media Preparation</h2>
+  <p class="lead">Prepare the following media stocks in advance. Add point-of-use additives fresh each time.</p>
+
+  
+  <div class="subtab" id="media-1" data-subtab-label="2.1 Induction Media / IM"><h3>2.1 Induction Media / IM (50 mL)</h3>
+  <p>Used on Day 0 and Day 1 during the first phase of differentiation.</p>
+  <div class="recipe">
+    <ul>
+      <li>48.5 mL DMEM/F12 [Gibco, #11320-082]</li>
+      <li>0.5 mL N2 Supplement (100X) [Gibco, #17502-048]</li>
+      <li>0.5 mL NEAA (100X)</li>
+      <li>0.5 mL GlutaMax (100X)</li>
+    </ul>
+  </div>
+  </div>
+
+  <div class="subtab" id="media-2" data-subtab-label="2.2 Long-Term Media / LTM"><h3>2.2 Long-Term NGN2 Media / LTM-NGN2 (50 mL base)</h3>
+  <p>Used from Day 3 onwards for neuronal maintenance. Filter the base first (optional), then add growth factors fresh per 50 mL aliquot.</p>
+  <div class="recipe">
+    <ul>
+      <li>48.0 mL Neurobasal (no glutamine)</li>
+      <li>0.5 mL GlutaMax (100X)</li>
+      <li>0.5 mL 5 M NaCl</li>
+    </ul>
+    <p class="divider">/// Filter above if in doubt ///</p>
+    <ul>
+      <li>1 mL B27 Supplement (50X) [Gibco, #17504-044]</li>
+      <li>50 &micro;L BDNF (10 &micro;g/mL stock) &rarr; 10 ng/mL <span class="note">[Keep unused aliquots back into &minus;80 &deg;C &rarr; up to 3x]</span></li>
+      <li>50 &micro;L CNTF (10 &micro;g/mL stock) &rarr; 10 ng/mL <span class="note">[Keep unused aliquots back into &minus;80 &deg;C &rarr; up to 3x]</span></li>
+      <li>50 &micro;L GDNF (10 &micro;g/mL stock) &rarr; 10 ng/mL <span class="note">[Keep unused aliquots back into &minus;80 &deg;C &rarr; up to 3x]</span></li>
+      <li>50 &micro;L NT3 (10 &micro;g/mL stock) &rarr; 10 ng/mL <span class="note">[Keep unused aliquots back into &minus;80 &deg;C &rarr; up to 3x]</span></li>
+    </ul>
+  </div>
+  <p>Optional: Add 0.5 mL P/S &rarr; <span class="inline-warn">If possible, omit this. It is not good for the neurons!!</span></p>
+  </div>
+
+  <div class="subtab" id="media-3" data-subtab-label="2.3 Day 3 Transition Media"><h3>2.3 Day 3 Transition Media (10 mL &ndash; make fresh from IM and LTM on the day of plating)</h3>
+  <p>A 1:1 mix used only on Day 3 to ease the transition from induction to long-term media.</p>
+  <div class="recipe">
+    <ul>
+      <li>5 mL Induction Media</li>
+      <li>5 mL Long-Term NGN2 Media (including growth factors above)</li>
+      <li>10 &micro;L Aphidicolin &rarr; 5 &micro;M</li>
+      <li>10 &micro;L CEPT &rarr; 1:1000</li>
+      <li>1 &micro;L Doxycycline (20 mg/mL stock) &rarr; 2 &micro;g/mL</li>
+      <li>10 &micro;L Laminin &rarr; 1 &micro;g/mL</li>
+    </ul>
+  </div>
+  </div>
+
+  <div class="subtab" id="media-4" data-subtab-label="2.4 Freezing Media"><h3>2.4 Freezing Media (50 mL total)</h3>
+  <p>Used to cryopreserve partially differentiated Day 3 cells.</p>
+  <div class="recipe">
+    <ul>
+      <li>40 mL FBS</li>
+      <li>10 mL DMSO</li>
+      <li>Aliquot into 10 &times; 5 mL tubes &mdash; stable for 1 year at &minus;20 &deg;C</li>
+    </ul>
+  </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     TAB: SECTION 3 - DIFFERENTIATION AND BANKING
+     ===================================================================== -->
+<section class="tab-panel" id="differentiation" data-tab-label="3. Differentiate &amp; Bank">
+  <h2>Section 3 &mdash; Start Differentiation Protocol and Bank Cells</h2>
+
+  
+  <div class="subtab" id="differentiation-1" data-subtab-label="Step 1 &middot; Expand iPSC-NGN2 Cells"><h3>Step 1 &mdash; Expand iPSC-NGN2 Cells</h3>
+  <ol>
+    <li>Thaw your iPSC-NGN2 stock into a Synthemax-coated 6-well plate.
+      <ol type="a">
+        <li>Make iPSC thawing media: 3 mL supplemented SF media + 3 &micro;L CEPT &rarr; warm up to RT in TC hood</li>
+        <li><b>Coat well:</b> Coat 1x well on a 6-well plate with Synthemax [4 mL ddH&#8322;O + 100 &micro;L of Synthemax stock]
+          <ol type="i">
+            <li>Apply 1.5 mL Synthemax per well</li>
+            <li>Incubate at RT for 1 hr</li>
+          </ol>
+        </li>
+        <li><b>Thaw cells:</b>
+          <ol type="i">
+            <li>Retrieve cryovials with cryopreserved iPSC from liquid nitrogen.</li>
+            <li>Thaw the cells quickly at 37 &deg;C (~2 mins)</li>
+            <li>Disinfect the vial with 70% ethanol wipes and transfer it into hood</li>
+            <li>Add thawed cells to 3 mL DPBS in a 15 mL tube</li>
+            <li>Centrifuge the cells at 1000g for 1 min</li>
+            <li>Remove supernatant as much as possible (keep a little, enough to have the pellet fully submerged)</li>
+            <li>Apply 2 mL of thawing media to cell pellet and resuspend by triturating 2&ndash;3 times
+              <ul><li>Do not make single cells (keep clumps the size of 10&ndash;100 cells)!!</li></ul>
+            </li>
+            <li>Remove Synthemax with suction (every last drop) without scratching the bottom of the plate</li>
+            <li>Plate 2 mL of cells in 1 well of a 6-WP coated with Synthemax.
+              <ul><li>Gently shake plate to evenly distribute.</li></ul>
+            </li>
+            <li>24 hours later, replace media with growth media (Supplemented StemFlex media, without CEPT)</li>
+          </ol>
+        </li>
+      </ol>
+    </li>
+    <li>Grow in iPSC media, changing media every 2&ndash;3 days.</li>
+    <li>Wait until cells reach 90% confluency.</li>
+    <li>Split cells into a 10 cm dish (coated with Synthemax).
+      <ol type="a">
+        <li>Coat dish with 10 mL Synthemax (1:20 in ddH&#8322;O, [4 mL ddH&#8322;O + 100 &micro;L of Synthemax stock])
+          <ol type="i"><li>1 hr at RT in TC hood</li></ol>
+        </li>
+        <li>Wash cells with 1x PBS:
+          <ul>
+            <li>Remove all media from well quickly with suction</li>
+            <li>Add 5 mL of PBS gently to the side</li>
+            <li>Remove all PBS from well with suction.</li>
+          </ul>
+        </li>
+        <li>Dissociate with Accutase:
+          <ul>
+            <li>Add 5 mL 1:3 Accutase into well (gently to the side)</li>
+            <li>Remove most of it by suction</li>
+            <li>Incubate in hood for 1 min</li>
+            <li>Add 5 mL PBS (very gently to the side)</li>
+            <li>Aspirate Accutase + PBS with suction</li>
+            <li>Add 2 mL of StemFlex media</li>
+            <li>Scrape cells very minimally (1&ndash;2 scrapes) to release them from the bottom of the well</li>
+            <li>Triturate very minimally (1&ndash;2 times) with 1 mL pipette to break large clumps gently</li>
+            <li>It&rsquo;s good to have some clumps of 50&ndash;100 cells.</li>
+          </ul>
+        </li>
+        <li>Transfer cells dropwise with 1 mL pipette to 10 mL of StemFlex media in a 10 cm dish.</li>
+      </ol>
+    </li>
+    <li>Keep cells growing till they reach 90% confluency</li>
+    <li>Proceed to Day 0.</li>
+  </ol>
+  <div class="callout tip">💡 Do not let cells go past 90% &mdash; overcrowding at this stage reduces differentiation efficiency.</div>
+  </div>
+
+  <div class="subtab" id="differentiation-2" data-subtab-label="Step 2 &middot; Day 0"><h3>Step 2 &mdash; Day 0: Start Differentiation</h3>
+  <p class="goal"><b>Goal:</b> dissociate iPSCs and replate with doxycycline to trigger differentiation.</p>
+  <ol>
+    <li>Coat a new 10 cm dish with Synthemax</li>
+    <li>Make Day 0 media:
+      <ol type="a">
+        <li>25 mL IM</li>
+        <li>2.5 &micro;L Dox (20 mg/mL stock) &ndash; <span class="inline-warn">⚠️ This volume is important. So add it with a 0&ndash;2 &micro;L pipette (multiple times if needed)</span></li>
+        <li>25 &micro;L CEPT (1000x stock)</li>
+      </ol>
+    </li>
+    <li>Replate cells in new dish with Day 0 media
+      <ol type="a">
+        <li>Collect all the cells in a tube as described above with Accutase treatment</li>
+        <li>Centrifuge at 200g for 5 mins</li>
+        <li>Discard supernatant and resuspend cells in 10 mL Day 0 media</li>
+        <li>Add cells + media onto 10 cm dish</li>
+      </ol>
+    </li>
+  </ol>
+  <div class="callout warn">⚠️ This is the only day you add CEPT to IM. Make sure both additives (Dox, CEPT) are in the Day 0 media.</div>
+  </div>
+
+  <div class="subtab" id="differentiation-3" data-subtab-label="Step 3 &middot; Day 1"><h3>Step 3 &mdash; Day 1: First Media Change</h3>
+  <p class="goal"><b>Goal:</b> remove CEPT and refresh media.</p>
+  <ol>
+    <li>Make Day 1 media:
+      <ol type="a">
+        <li>25 mL IM</li>
+        <li>2.5 &micro;L Dox (20 mg/mL stock) &ndash; <span class="inline-warn">⚠️ This volume is important. So add it with a 0&ndash;2 &micro;L pipette (multiple times if needed)</span></li>
+      </ol>
+    </li>
+    <li>Check cells &mdash; they should be 70&ndash;90% confluent and starting to grow neurites. This is normal and expected.</li>
+    <li>Fully replace media with Day 1 media (IM + Dox (2 &micro;g/mL)).</li>
+  </ol>
+  <div class="callout warn">⚠️ No CEPT on Day 1. Do not add it.</div>
+  </div>
+
+  <div class="subtab" id="differentiation-4" data-subtab-label="Step 4 &middot; Day 3"><h3>Step 4 &mdash; Day 3: Freezing Cells</h3>
+  <p class="goal"><b>Goal:</b> harvest all partially differentiated cells, freeze the bulk for your bank.</p>
+
+  <h4>Harvesting cells for freezing</h4>
+  <ol>
+    <li>Make Day 3 transition media:
+      <ol type="a">
+        <li>5 mL IM</li>
+        <li>5 mL LTM</li>
+        <li>10 &micro;L CEPT (1000x stock)</li>
+        <li>1 &micro;L Dox (20 mg/mL stock)</li>
+        <li>10 &micro;L Aphidicolin (5 mM stock)</li>
+        <li>10 &micro;L Laminin (1 mg/mL stock)</li>
+      </ol>
+    </li>
+    <li>Make freezing media: [FBS + 20% DMSO, filter sterilized]</li>
+    <li>Collect the supernatant (which contains floating cells) into a 50 mL tube.</li>
+    <li>Add 5 mL 1:3 Accutase to the 10 cm dish. Incubate at 37 &deg;C for 10 min.</li>
+    <li>All the cells should start coming off the plate. If not, then lightly scrape the cells off the plate.</li>
+    <li>Wash the plate once with 5 mL PBS to wash off remaining cells.</li>
+    <li>Combine all cell suspensions (including the initial floating cells), centrifuge at 200g for 5 min.</li>
+    <li>Resuspend the cells in 1 mL Day 3 Transition Media.</li>
+    <li>Count and dilute the cells to get 6M cells per mL.</li>
+  </ol>
+
+  <h4>Freezing (recommended &mdash; do this before seeding)</h4>
+  <ol start="10">
+    <li>Add equal volume of ice-cold Freezing Media (80% FBS + 20% DMSO) &ndash; final conc: 3 million cells/mL.</li>
+    <li>Aliquot into cryovials (~1 mL per vial).</li>
+    <li>Place in Mr. Frosty container and transfer to &minus;80 &deg;C overnight.</li>
+    <li>Move to liquid nitrogen the next day for long-term storage.</li>
+  </ol>
+  </div>
+</section>
+
+<!-- =====================================================================
+     TAB: SECTION 4 - THAW DAY 3 CELLS AND MATURE
+     ===================================================================== -->
+<section class="tab-panel" id="thaw-mature" data-tab-label="4. Thaw &amp; Mature Neurons">
+  <h2>Section 4 &mdash; Thawing Frozen Day 3 Cells and Making Fully Differentiated Neurons</h2>
+
+  
+  <div class="subtab" id="thaw-mature-1" data-subtab-label="Step 0 &middot; Coat Plates"><h3>Step 0 &mdash; Before You Start &mdash; Coat Your Plates (Night Before Day 0)</h3>
+  <ol>
+    <li>Prepare PLO solution (0.1 mg/mL in water) and add to all plates. <span class="inline-warn">⚠️ Prepare PLO fresh. Do not reuse.</span></li>
+    <li>Incubate overnight at 37 &deg;C.</li>
+    <li>Next morning: aspirate PLO, wash 2&times; with sterile water, let dry completely in the hood (takes 1 hr).</li>
+    <li>Coat plates with laminin (5 &micro;g/mL in PBS: 50 &micro;L stock in 10 mL PBS) for 2 hours or more at 37 &deg;C.</li>
+    <li>Aspirate laminin immediately before plating cells &ndash; no need for washing.</li>
+  </ol>
+  </div>
+
+  <div class="subtab" id="thaw-mature-2" data-subtab-label="Step 1 &middot; Thawing Cells"><h3>Step 1 &mdash; Thawing Cells</h3>
+  <ol>
+    <li>Make Day 3 transition media:
+      <ol type="a">
+        <li>5 mL IM</li>
+        <li>5 mL LTM</li>
+        <li>10 &micro;L CEPT (1000x stock) &ndash; <span class="note">Fine to freeze-thaw up to 3x, stocks kept at &minus;80 &deg;C</span></li>
+        <li>1 &micro;L Dox (20 mg/mL stock) &ndash; <span class="note">Fine to freeze-thaw up to 3x, stocks kept at &minus;20 &deg;C</span></li>
+        <li>10 &micro;L Aphidicolin (5 mM stock) &ndash; <span class="note">Fine to freeze-thaw up to 3x, stocks kept at &minus;20 &deg;C</span></li>
+        <li>20 &micro;L Laminin (1 mg/mL stock) &ndash; <span class="note">Keep remaining stock at 4 &deg;C for future use in Day 4 and Day 7 media</span></li>
+      </ol>
+    </li>
+    <li>Warm a vial quickly in a 37 &deg;C water bath until just thawed (~2 min).</li>
+    <li>Transfer to a 15 mL tube, add 3 mL warm Day 3 Transition Media dropwise to dilute the DMSO.</li>
+    <li>Centrifuge at 200g for 5 min, aspirate supernatant.</li>
+    <li>Resuspend in 1 mL Day 3 Transition Media.</li>
+    <li>Count cells and dilute as needed in Day 3 media.</li>
+    <li>Seed onto PLO + Laminin-coated plates at the densities:</li>
+  </ol>
+  <table>
+    <thead><tr><th>Format</th><th>Cells/Well</th><th>Purpose</th><th>Min. Media Volume</th></tr></thead>
+    <tbody>
+      <tr><td>96-well</td><td>50,000</td><td>Survival assays</td><td>100 &micro;L</td></tr>
+      <tr><td>24-well</td><td>300,000</td><td>Imaging / OPS</td><td>500 &micro;L</td></tr>
+      <tr><td>12-well</td><td>600,000</td><td>Imaging / OPS</td><td>1 mL</td></tr>
+      <tr><td>12-well</td><td>750,000</td><td>Western blot</td><td>1 mL</td></tr>
+      <tr><td>6-well</td><td>2,000,000</td><td>Western blot</td><td>2 mL</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="subtab" id="thaw-mature-3" data-subtab-label="Step 2 &middot; Day 4"><h3>Step 2 &mdash; Day 4 (1 day after seeding): Full Media Change</h3>
+  <ol>
+    <li>Make Day 4 media:
+      <ol type="a">
+        <li>20 mL Long-Term NGN2 Media (LTM)</li>
+        <li>2.0 &micro;L Dox (20 mg/mL stock) &ndash; <span class="note">Fine to freeze-thaw up to 3x, stocks kept at &minus;20 &deg;C</span></li>
+        <li>20 &micro;L Aphidicolin (5 mM stock) &ndash; <span class="note">Fine to freeze-thaw up to 3x, stocks kept at &minus;20 &deg;C</span></li>
+        <li>20 &micro;L Laminin (1 mg/mL stock) &ndash; <span class="note">Keep remaining stock at 4 &deg;C for future use in Day 7 media</span></li>
+      </ol>
+    </li>
+    <li>Replace all media with Day 4 media (be careful not to remove entire media at any step).
+      <ol type="a">
+        <li>Remove half the media from each well</li>
+        <li>Add same volume of media to each well</li>
+        <li>Gently shake the plate.</li>
+        <li>Repeat 2x more times</li>
+      </ol>
+    </li>
+  </ol>
+  </div>
+
+  <div class="subtab" id="thaw-mature-4" data-subtab-label="Step 3 &middot; Day 7"><h3>Step 3 &mdash; Day 7 (4 days after seeding): Half Media Change</h3>
+  <ol>
+    <li>Make Day 7 media (please label as D7 media):
+      <ul>
+        <li>This media is used for ongoing maintenance.</li>
+        <li>Make enough for 1&ndash;2 weeks at a time. Stable for less than 2 weeks at 4 &deg;C.</li>
+      </ul>
+      <ol type="a">
+        <li>10 mL Long-Term NGN2 Media (LTM)</li>
+        <li>10 &micro;L Laminin (1 mg/mL stock)</li>
+      </ol>
+    </li>
+    <li>Remove half the media from each well.</li>
+    <li>Replace with fresh Day 7 media.</li>
+  </ol>
+  <div class="callout warn">⚠️ Day 6 is the last day you include Aphidicolin and Dox. Do not add it to this or any subsequent media change.</div>
+  </div>
+
+  <div class="subtab" id="thaw-mature-5" data-subtab-label="Step 4 &middot; Ongoing Maintenance"><h3>Step 4 &mdash; Ongoing Maintenance</h3>
+  <p>Change half the media every 3 days using Day 7 media made above.</p>
+  <p>Neurons should be progressively maturing, with long axonal projections visible by the end of the first week.</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+  // ---- Tabs and sub-tabs ----
+  // Tabs come from each <section data-tab-label>; sub-tabs from each <div class="subtab" data-subtab-label>.
+  // Links: #media opens a section, #media-2 opens a step inside it.
+  const panels = [...document.querySelectorAll('.tab-panel')];
+  const nav = document.getElementById('tabs');
+  const lastSub = {};   // remembers which step was open in each section
+
+  panels.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = p.dataset.tabLabel;
+    b.dataset.target = p.id;
+    b.onclick = () => go(lastSub[p.id] || p.id);
+    nav.appendChild(b);
+
+    const subs = [...p.querySelectorAll(':scope > .subtab')];
+    if (!subs.length) return;
+    const sn = document.createElement('div');
+    sn.className = 'subnav';
+    subs.forEach(sub => {
+      const sb = document.createElement('button');
+      sb.type = 'button';
+      sb.textContent = sub.dataset.subtabLabel;
+      sb.dataset.target = sub.id;
+      sb.onclick = () => go(sub.id);
+      sn.appendChild(sb);
+    });
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.textContent = 'Show all';
+    all.dataset.target = p.id + '-all';
+    all.onclick = () => go(p.id + '-all');
+    sn.appendChild(all);
+    subs[0].before(sn);
+
+    // Previous / Next step links at the bottom of the section
+    const st = document.createElement('div');
+    st.className = 'stepper';
+    st.innerHTML = '<button type="button" data-dir="-1">&larr; Previous step</button><button type="button" data-dir="1">Next step &rarr;</button>';
+    st.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+      const i = subs.findIndex(x => x.classList.contains('active')) + Number(btn.dataset.dir);
+      if (subs[i]) go(subs[i].id);
+    });
+    p.appendChild(st);
+  });
+
+  function go(id) { history.replaceState(null, '', '#' + id); show(id); }
+
+  function show(id) {
+    let target = document.getElementById(id);
+    let panel, sub = null, showAll = id.endsWith('-all');
+    if (showAll) target = document.getElementById(id.slice(0, -4));
+    if (target && target.classList.contains('subtab')) { sub = target; panel = target.closest('.tab-panel'); }
+    else panel = (target && target.classList.contains('tab-panel')) ? target : panels[0];
+
+    const subs = [...panel.querySelectorAll(':scope > .subtab')];
+    if (!sub && !showAll && subs.length) sub = subs[0];
+    if (subs.length) lastSub[panel.id] = showAll ? panel.id + '-all' : sub.id;
+
+    panels.forEach(p => p.classList.toggle('active', p === panel));
+    panel.classList.toggle('show-all', showAll);
+    subs.forEach(x => x.classList.toggle('active', x === sub));
+    nav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.target === panel.id));
+    panel.querySelectorAll('.subnav button').forEach(b =>
+      b.classList.toggle('active', showAll ? b.dataset.target === panel.id + '-all' : sub && b.dataset.target === sub.id));
+    const st = panel.querySelector('.stepper');
+    if (st && sub) {
+      const i = subs.indexOf(sub);
+      st.children[0].disabled = i <= 0;
+      st.children[1].disabled = i >= subs.length - 1;
+    }
+    setTimeout(() => window.scrollTo(0, 0), 0);
+  }
+  show(location.hash.slice(1));
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+  // ---- Print: current tab, or all tabs ----
+  document.getElementById('btn-print').onclick = () => window.print();
+  document.getElementById('btn-print-all').onclick = () => { document.body.classList.add('print-all'); window.print(); };
+  window.addEventListener('afterprint', () => document.body.classList.remove('print-all'));
+
+  // ---- Edit in the browser, then download the updated file ----
+  const editBtn = document.getElementById('btn-edit');
+  editBtn.onclick = () => {
+    const on = !document.body.classList.contains('editing');
+    document.body.classList.toggle('editing', on);
+    panels.forEach(p => p.contentEditable = on);
+    editBtn.classList.toggle('on', on);
+    editBtn.textContent = on ? 'Done editing' : 'Edit';
+  };
+  document.getElementById('btn-download').onclick = () => {
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelector('body').classList.remove('editing');
+    clone.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
+    clone.querySelectorAll('.tab-panel').forEach(e => e.classList.remove('active'));
+    clone.querySelector('#tabs').innerHTML = '';
+    clone.querySelectorAll('.subnav, .stepper').forEach(e => e.remove());
+    clone.querySelectorAll('.subtab').forEach(e => e.classList.remove('active'));
+    clone.querySelectorAll('.tab-panel').forEach(e => e.classList.remove('show-all'));
+    clone.querySelector('#btn-edit').textContent = 'Edit';
+    clone.querySelector('#btn-edit').classList.remove('on');
+    const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = 'ngn2-batch-differentiation-protocol.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+</script>
+</body>
+</html>
