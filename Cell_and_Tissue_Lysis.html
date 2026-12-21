@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cell and Tissue Lysis</title>
+<!--
+  =====================================================================
+  HOW TO EDIT THIS FILE
+  ---------------------------------------------------------------------
+  * Each tab is one <section class="tab-panel" id="..."> below.
+    The tab buttons at the top are built automatically from the
+    data-tab-label attribute of each section, so to add a tab, copy a
+    <section> block and give it a new id and data-tab-label.
+  * Steps inside a tab are plain <h3> subheadings.
+  * Buffer recipe volumes are recalculated from the "Total volume" box.
+    Each component row has data-frac = its fraction of the total;
+    water is whatever is left over.
+  * Warnings:  <div class="callout warn">...</div>
+    Tips:      <div class="callout tip">...</div>
+  * Nested steps use plain <ol>: type="a" for letters, type="i" for
+    roman numerals. Numbering is automatic.
+  * You can also click "Edit" on the page, type changes directly,
+    then "Download" to save an updated copy of this file.
+  =====================================================================
+-->
+<style>
+  /* Colors taken from the Word file. Change a value here to restyle everything. */
+  :root {
+    --navy: #1f4e79;
+    --blue: #2e75b6;
+    --ink: #222222;
+    --muted: #888888;
+    --rule: #c9d6e3;
+    --card-bg: #f7f9fc;
+    --head-bg: #1f4e79;
+    --stripe: #eef4fb;
+    --warn: #c55a11;
+    --warn-bg: #fdf3ec;
+    --tip: #375623;
+    --tip-bg: #eef5ea;
+    --sans: Arial, Helvetica, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #e9edf1;
+    font-family: var(--sans);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  /* ---------- Header + tab bar ---------- */
+  header {
+    background: #fff;
+    border-bottom: 1px solid var(--rule);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .header-inner { max-width: 960px; margin: 0 auto; padding: 16px 24px 0; }
+  .title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1.doc-title { color: var(--navy); font-size: 24px; margin: 0; }
+  .doc-subtitle { color: var(--muted); font-style: italic; font-size: 13px; margin: 2px 0 10px; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .actions button {
+    font: inherit; font-size: 13px; padding: 5px 12px; cursor: pointer;
+    border: 1px solid var(--rule); background: #fff; color: var(--navy); border-radius: 4px;
+  }
+  .actions button:hover { background: var(--stripe); }
+  .actions button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  nav.tabs { display: flex; gap: 2px; overflow-x: auto; }
+  nav.tabs button {
+    font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer;
+    padding: 9px 16px; border: none; background: transparent; color: var(--muted);
+    border-bottom: 3px solid transparent;
+  }
+  nav.tabs button:hover { color: var(--navy); }
+  nav.tabs button.active { color: var(--navy); font-weight: bold; border-bottom-color: var(--blue); }
+
+  /* ---------- Content ---------- */
+  main { max-width: 960px; margin: 20px auto 60px; padding: 0 24px; }
+  .tab-panel {
+    display: none; background: #fff; padding: 28px 36px 36px;
+    border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  }
+  .tab-panel.active { display: block; }
+  /* If scripts don't run (some previewers block them), show every tab */
+  body:not(.js) .tab-panel { display: block; margin-bottom: 20px; }
+
+  /* Sub-tabs: one per step heading inside a section */
+  .subnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
+  .subnav button {
+    font: inherit; font-size: 13px; cursor: pointer; padding: 5px 12px;
+    border: 1px solid var(--rule); border-radius: 999px; background: #fff; color: var(--navy);
+  }
+  .subnav button:hover { background: var(--stripe); }
+  .subnav button.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .subtab { display: none; }
+  .subtab.active, .tab-panel.show-all .subtab { display: block; }
+  .stepper { display: flex; justify-content: space-between; margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--rule); }
+  .stepper button { font: inherit; font-size: 13px; cursor: pointer; border: none; background: none; color: var(--blue); padding: 4px 0; }
+  .stepper button:disabled { visibility: hidden; }
+  .tab-panel.show-all .stepper { display: none; }
+
+  h2 { color: var(--navy); font-size: 21px; margin: 0 0 6px; padding-bottom: 6px; border-bottom: 2px solid var(--navy); }
+  h3 { color: var(--blue); font-size: 17px; margin: 26px 0 6px; }
+  h4 { color: var(--blue); font-size: 15px; margin: 18px 0 4px; }
+  p { margin: 6px 0; }
+  .lead { color: #444; }
+  .goal { color: #444; }
+  .goal b { color: var(--navy); }
+
+  ol, ul { margin: 6px 0; padding-left: 26px; }
+  li { margin: 3px 0; }
+  li > ol, li > ul { margin: 4px 0 6px; }
+  .note { color: #555; font-style: italic; }
+
+  /* Reagent cards (replace the ____ dividers in the Word file) */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 14px 0; }
+  .card {
+    background: var(--card-bg); border: 1px solid var(--rule); border-left: 4px solid var(--blue);
+    border-radius: 4px; padding: 10px 14px; font-size: 14px;
+  }
+  .card.wide { grid-column: 1 / -1; }
+  .card h4 { margin: 0 0 4px; color: var(--navy); }
+  .card .cat { color: var(--muted); font-weight: normal; font-size: 13px; }
+  .card dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 4px 0 0; }
+  .card dt { font-weight: bold; color: #444; }
+  .card dd { margin: 0; }
+  .card ul, .card ol { padding-left: 20px; }
+
+  /* Tables */
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 8px; font-size: 14px; }
+  th { background: var(--head-bg); color: #fff; text-align: left; padding: 7px 10px; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--rule); }
+  tbody tr:nth-child(even) td { background: var(--stripe); }
+
+  /* Media recipe box */
+  .recipe { border: 1px solid var(--rule); border-radius: 4px; padding: 4px 14px 10px; margin: 8px 0; }
+  .recipe ul { list-style: none; padding-left: 0; }
+  .recipe li { padding: 3px 0; border-bottom: 1px dashed var(--rule); }
+  .recipe li:last-child { border-bottom: none; }
+  .divider { text-align: center; color: var(--muted); font-size: 13px; margin: 6px 0; letter-spacing: 1px; }
+
+  /* Callouts */
+  .callout { border-radius: 4px; padding: 8px 12px; margin: 10px 0; font-style: italic; font-size: 14px; }
+  .callout.warn { background: var(--warn-bg); color: var(--warn); border-left: 4px solid var(--warn); }
+  .callout.tip { background: var(--tip-bg); color: var(--tip); border-left: 4px solid var(--tip); }
+  .inline-warn { color: var(--warn); font-style: italic; }
+
+  /* Edit mode */
+  body.editing main [contenteditable="true"] { outline: 2px dashed var(--blue); outline-offset: 6px; }
+  .edit-banner { display: none; background: #fff8d6; color: #6b5200; font-size: 13px; text-align: center; padding: 6px; }
+  body.editing .edit-banner { display: block; }
+
+  /* Print: current tab only, unless "Print all" is used */
+  @media print {
+    @page { size: letter; margin: 0.6in; }
+    body { background: #fff; font-size: 12px; }
+    header { position: static; border: none; }
+    nav.tabs, .actions, .edit-banner, .subnav, .stepper { display: none !important; }
+    .subtab { display: block !important; }
+    main { margin: 0; padding: 0; max-width: none; }
+    .tab-panel { box-shadow: none; padding: 0; }
+    body.print-all .tab-panel { display: block; page-break-after: always; }
+    body.print-all .tab-panel:last-child { page-break-after: auto; }
+    h3, h4, .card, table, .callout { page-break-inside: avoid; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+
+  h3, h4 { scroll-margin-top: 140px; }
+
+  /* Buffer calculators */
+  .calc-total input {
+    font: inherit; width: 90px; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 4px;
+  }
+  .calc-total { font-weight: bold; color: var(--navy); margin-left: 12px; }
+  sup { line-height: 0; }
+  #ripa-recipe td.vol { font-weight: bold; }
+  .h-inline { color: var(--ink); font-weight: normal; }
+  li > ul { margin: 2px 0; }
+  .inline-tip { color: var(--tip); font-style: italic; list-style: none; margin-left: -1.2em; }
+  @media print { li > ul { margin: 0; } }
+  #ripa-recipe th, #ripa-recipe td { padding: 3px 8px; line-height: 1.3; }
+  @media print {
+    .calc-total input { border: none; padding: 0; }
+    /* One-page layout: same text size for steps, tables and cards; tighter spacing */
+    @page { margin: 0.45in 0.5in; }
+    body { font-size: 12.5px; line-height: 1.28; }
+    h1.doc-title { font-size: 20px; }
+    .doc-subtitle { font-size: 11px; }
+    .note { font-size: 11px; margin: 2px 0 4px; line-height: 1.25; }
+    h2 { padding-bottom: 3px; margin-bottom: 4px; }
+    .header-inner { padding: 0; }
+    .doc-subtitle { margin-bottom: 4px; }
+    h2 { font-size: 18px; margin-top: 6px; }
+    h3 { font-size: 15px; margin: 9px 0 3px; }
+    h4 { font-size: 13.5px; margin: 6px 0 2px; }
+    li { margin: 0; }
+    .callout { padding: 3px 10px; margin: 4px 0; font-size: 12.5px; }
+    table, .card { font-size: 12.5px; }
+    #ripa-recipe { margin: 4px 0; }
+    #ripa-recipe th, #ripa-recipe td { padding: 2px 8px; }
+    .cards { grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 6px 0; }
+    .card { padding: 4px 10px; line-height: 1.22; }
+    .card dl { grid-template-columns: max-content 1fr; }
+  }
+
+  /* Phones: recipe table rows become stacked cards */
+  @media screen and (max-width: 640px) {
+    #ripa-recipe thead { display: none; }
+    #ripa-recipe, #ripa-recipe tbody, #ripa-recipe tr, #ripa-recipe td { display: block; width: 100%; }
+    #ripa-recipe tr { border: 1px solid var(--rule); border-radius: 4px; margin: 0 0 8px; padding: 4px 0; background: #fff; }
+    #ripa-recipe td { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; border: none; padding: 2px 10px; }
+    #ripa-recipe td::before { content: attr(data-label); font-weight: bold; color: var(--navy); }
+    #ripa-recipe td:first-child { font-weight: bold; }
+    #ripa-recipe td:first-child::before { content: none; }
+    #ripa-recipe td:first-child { display: block; color: var(--navy); border-bottom: 1px solid var(--rule); padding-bottom: 4px; margin-bottom: 2px; }
+    #ripa-recipe td:empty { display: none; }
+    #ripa-recipe tr:nth-child(even), #ripa-recipe tr:nth-child(even) td, #ripa-recipe td { background: #fff; }
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="edit-banner">Edit mode is on: click any text to change it. Click "Download" to save a copy, then upload it to GitHub.</div>
+  <div class="header-inner">
+    <div class="title-row">
+      <div>
+        <h1 class="doc-title">Cell and Tissue Lysis</h1>
+        <p class="doc-subtitle">Chiu Lab &nbsp;|&nbsp; Last edited: December 2026</p>
+      </div>
+      <div class="actions">
+        <button id="btn-edit" type="button">Edit</button>
+        <button id="btn-download" type="button">Download</button>
+        <button id="btn-print" type="button">Print tab</button>
+        <button id="btn-print-all" type="button">Print all</button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</header>
+
+<main>
+
+<!-- =====================================================================
+     TAB: CELL LYSIS (RIPA)
+     ===================================================================== -->
+<section class="tab-panel" id="celllysis-ripa" data-tab-label="CellLysis_RIPA">
+  <h2>Cell Lysis &mdash; RIPA Buffer</h2>
+
+  <div id="celllysis-ripa-1"><h3>Step 1 &mdash; Prepare for Cell Lysis</h3>
+  <ol>
+    <li>Set centrifuge to 4 &deg;C and get Styrofoam box of ice ready.</li>
+    <li>Label 2 sets of 1.5 mL tubes per sample. <span class="inline-warn">⚠️ PLEASE DON&rsquo;T USE 2 mL TUBES!</span></li>
+  </ol>
+  </div>
+
+  <div id="celllysis-ripa-2"><h3>Step 2 &mdash; Make Lysis Buffer</h3>
+  <div class="callout warn">⚠️ Make fresh every time. This buffer is stable at 4 &deg;C for 2 hrs.</div>
+
+  <h4 id="buffer-volume">2.1 Volume of buffer needed: <span class="h-inline">50 &micro;L per 1 &times; 10<sup>6</sup> cells</span></h4>
+
+  <h4>2.2 Buffer recipe &nbsp;<span class="calc-total">Total volume (&micro;L): <input type="number" id="buffer-total" min="0" step="1" value="1500"></span></h4>
+  <table id="ripa-recipe">
+    <thead><tr><th>Component</th><th>Stock</th><th>Final Concentration</th><th>Volume (&micro;L)</th><th>Notes / Cat nos</th></tr></thead>
+    <tbody>
+      <tr><td data-label="Component">Water</td><td data-label="Stock"></td><td data-label="Final Concentration"></td><td data-label="Volume (µL)" class="vol" data-water="1">1125</td><td data-label="Notes / Cat nos"></td></tr>
+      <tr><td data-label="Component">Glycerol</td><td data-label="Stock">100 %</td><td data-label="Final Concentration">5 %</td><td data-label="Volume (µL)" class="vol" data-frac="0.05">75</td><td data-label="Notes / Cat nos">Sigma #G5516-100ML</td></tr>
+      <tr><td data-label="Component">RIPA buffer (CST)</td><td data-label="Stock">10 X</td><td data-label="Final Concentration">1 X</td><td data-label="Volume (µL)" class="vol" data-frac="0.1">150</td><td data-label="Notes / Cat nos">CST #9806</td></tr>
+      <tr><td data-label="Component">SDS</td><td data-label="Stock">10 %</td><td data-label="Final Concentration">0.5 %</td><td data-label="Volume (µL)" class="vol" data-frac="0.05">75</td><td data-label="Notes / Cat nos">Sigma #436143</td></tr>
+      <tr><td data-label="Component">Prot/Phos Inhibitors</td><td data-label="Stock">100 X</td><td data-label="Final Concentration">1 X</td><td data-label="Volume (µL)" class="vol" data-frac="0.01">15</td><td data-label="Notes / Cat nos">Thermo #78440</td></tr>
+      <tr><td data-label="Component">DNase I</td><td data-label="Stock">2 mg/mL</td><td data-label="Final Concentration">0.02 mg/mL (~40 U/mL)</td><td data-label="Volume (µL)" class="vol" data-frac="0.01">15</td><td data-label="Notes / Cat nos">Roche #10104159001</td></tr>
+      <tr><td data-label="Component">PMSF</td><td data-label="Stock">50 mM</td><td data-label="Final Concentration">1.5 mM</td><td data-label="Volume (µL)" class="vol" data-frac="0.03">45</td><td data-label="Notes / Cat nos">TOCRIS #4486</td></tr>
+      <tr><td data-label="Component">Phosphatase inhibitor tablet</td><td data-label="Stock">1 tab</td><td data-label="Final Concentration">Optional</td><td data-label="Volume (µL)"></td><td data-label="Notes / Cat nos">Sigma #4906845001</td></tr>
+    </tbody>
+  </table>
+  <p>Put in cold room rocker for 10 mins to completely dissolve, or vortex.</p>
+  <p class="note">RIPA Buffer (CST #9806) composition at 1X: 20 mM Tris-HCl (pH 7.5), 150 mM NaCl, 1 mM Na&#8322;EDTA, 1 mM EGTA, 1% NP-40, 1% sodium deoxycholate, 2.5 mM sodium pyrophosphate, 1 mM &beta;-glycerophosphate, 1 mM Na&#8323;VO&#8324;, 1 &micro;g/mL leupeptin.</p>
+
+  <h4>2.3 Pre-make buffer components</h4>
+  <div class="cards">
+    <div class="card">
+      <h4>50 mM PMSF</h4>
+      <dl>
+        <dt>Prep</dt><dd>50 mg PMSF + 5.75 mL DMSO</dd>
+        <dt>Storage</dt><dd>50 &micro;L aliquots at &minus;20 &deg;C</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h4>10% SDS <span class="cat">[Sigma #436143]</span></h4>
+      <dl>
+        <dt>Prep</dt><dd>1 g SDS + 10 mL water</dd>
+        <dt>Storage</dt><dd>Filter and store at room temp</dd>
+      </dl>
+    </div>
+  </div>
+  </div>
+
+  <div id="celllysis-ripa-3"><h3>Step 3 &mdash; Lyse Cells</h3>
+  <div class="callout warn">⚠️ Do this as cold as possible and as fast as possible to avoid degradation. GSDME-N term degrades quite rapidly.</div>
+  <ol>
+    <li>Put cells on ice.</li>
+    <li>If any well has more than 1.5 mL media, remove the excess media.</li>
+    <li>Scrape off cells (in media) with scraper.</li>
+    <li>Aliquot cells + media into labelled 1.5 mL tubes. Keep on ice.</li>
+    <li>Spin at 3000g for 5 mins.</li>
+    <li>Remove supernatant (gently, without touching pellet; fine to leave 50 &micro;L of liquid) and apply 500 &micro;L cold HBSS to tubes.</li>
+    <li>Spin down at 3000g for 5 mins.</li>
+    <li>Remove HBSS as much as possible and apply cold lysis buffer to tubes.
+      <ul><li>Use 50 &micro;L of lysis buffer per 1 &times; 10<sup>6</sup> cells (see <a href="#buffer-volume">Step 2.1</a>).</li>
+        <li class="inline-tip">💡 After removing the HBSS, the cell pellet can be snap frozen and stored at &minus;80 &deg;C, and the lysis buffer can be added later.</li></ul></li>
+    <li>Triturate to disrupt pellet (without making too many bubbles).</li>
+    <li>Keep tubes on cold room vortexer for 5 mins (slow vortexing speed; set it to 3).</li>
+    <li>Add 1 &micro;L 0.5 M EDTA (Millipore #20-158) per 25 &micro;L sample, to a final conc of 20 mM.</li>
+    <li>Keep tubes on cold room vortexer for 15 mins (slow vortexing speed; set it to 3).</li>
+    <li>Spin at 16000g for 10 mins at 4 &deg;C.</li>
+    <li>Take supernatants into separate tubes (at this point, the pellets should be small or absent).</li>
+    <li>Make 3 &micro;L aliquots of each sample in PCR tubes for protein quantification.</li>
+    <li>Freeze all samples immediately on dry ice and store at &minus;80 &deg;C.</li>
+    <li>Also freeze any extra lysis buffer remaining.</li>
+  </ol>
+  </div>
+</section>
+
+
+<script>
+  document.body.classList.add('js');
+  // ---- Tabs and sub-tabs ----
+  // Tabs come from each <section data-tab-label>; sub-tabs from each <div class="subtab" data-subtab-label>.
+  // Links: #media opens a section, #media-2 opens a step inside it.
+  const panels = [...document.querySelectorAll('.tab-panel')];
+  const nav = document.getElementById('tabs');
+  const lastSub = {};   // remembers which step was open in each section
+
+  panels.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = p.dataset.tabLabel;
+    b.dataset.target = p.id;
+    b.onclick = () => go(lastSub[p.id] || p.id);
+    nav.appendChild(b);
+
+    const subs = [...p.querySelectorAll(':scope > .subtab')];
+    if (!subs.length) return;
+    const sn = document.createElement('div');
+    sn.className = 'subnav';
+    subs.forEach(sub => {
+      const sb = document.createElement('button');
+      sb.type = 'button';
+      sb.textContent = sub.dataset.subtabLabel;
+      sb.dataset.target = sub.id;
+      sb.onclick = () => go(sub.id);
+      sn.appendChild(sb);
+    });
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.textContent = 'Show all';
+    all.dataset.target = p.id + '-all';
+    all.onclick = () => go(p.id + '-all');
+    sn.appendChild(all);
+    subs[0].before(sn);
+
+    // Previous / Next step links at the bottom of the section
+    const st = document.createElement('div');
+    st.className = 'stepper';
+    st.innerHTML = '<button type="button" data-dir="-1">&larr; Previous step</button><button type="button" data-dir="1">Next step &rarr;</button>';
+    st.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+      const i = subs.findIndex(x => x.classList.contains('active')) + Number(btn.dataset.dir);
+      if (subs[i]) go(subs[i].id);
+    });
+    p.appendChild(st);
+  });
+
+  function go(id) { try { history.replaceState(null, '', '#' + id); } catch (e) {} show(id); }
+
+  function show(id) {
+    let target = document.getElementById(id);
+    let panel, sub = null, showAll = id.endsWith('-all');
+    if (showAll) target = document.getElementById(id.slice(0, -4));
+    if (target && target.classList.contains('subtab')) { sub = target; panel = target.closest('.tab-panel'); }
+    else panel = (target && target.classList.contains('tab-panel')) ? target : panels[0];
+
+    const subs = [...panel.querySelectorAll(':scope > .subtab')];
+    if (!sub && !showAll && subs.length) sub = subs[0];
+    if (subs.length) lastSub[panel.id] = showAll ? panel.id + '-all' : sub.id;
+
+    panels.forEach(p => p.classList.toggle('active', p === panel));
+    panel.classList.toggle('show-all', showAll);
+    subs.forEach(x => x.classList.toggle('active', x === sub));
+    nav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.target === panel.id));
+    panel.querySelectorAll('.subnav button').forEach(b =>
+      b.classList.toggle('active', showAll ? b.dataset.target === panel.id + '-all' : sub && b.dataset.target === sub.id));
+    const st = panel.querySelector('.stepper');
+    if (st && sub) {
+      const i = subs.indexOf(sub);
+      st.children[0].disabled = i <= 0;
+      st.children[1].disabled = i >= subs.length - 1;
+    }
+    // Plain anchors (e.g. #buffer-volume) scroll to that heading; tabs scroll to top
+    const anchor = document.getElementById(id);
+    const isAnchor = anchor && !anchor.classList.contains('tab-panel') && !anchor.classList.contains('subtab');
+    setTimeout(() => isAnchor ? anchor.scrollIntoView({ block: 'start' }) : window.scrollTo(0, 0), 0);
+  }
+  show(location.hash.slice(1));
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+
+  // ---- Lysis buffer calculators ----
+  const totalIn = document.getElementById('buffer-total');
+  const fmt = v => Number.isInteger(v) ? v : v.toFixed(1);
+  function recompute() {
+    const total = Math.max(0, Number(totalIn.value) || 0);
+    let used = 0;
+    document.querySelectorAll('#ripa-recipe td.vol[data-frac]').forEach(td => {
+      const v = total * Number(td.dataset.frac); used += v; td.textContent = fmt(v);
+    });
+    document.querySelector('#ripa-recipe td.vol[data-water]').textContent = fmt(total - used);
+  }
+  totalIn.addEventListener('input', recompute);
+  recompute();
+
+  // ---- Print: current tab, or all tabs ----
+  document.getElementById('btn-print').onclick = () => window.print();
+  document.getElementById('btn-print-all').onclick = () => { document.body.classList.add('print-all'); window.print(); };
+  window.addEventListener('afterprint', () => document.body.classList.remove('print-all'));
+
+  // ---- Edit in the browser, then download the updated file ----
+  const editBtn = document.getElementById('btn-edit');
+  editBtn.onclick = () => {
+    const on = !document.body.classList.contains('editing');
+    document.body.classList.toggle('editing', on);
+    panels.forEach(p => p.contentEditable = on);
+    editBtn.classList.toggle('on', on);
+    editBtn.textContent = on ? 'Done editing' : 'Edit';
+  };
+  document.getElementById('btn-download').onclick = () => {
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelector('body').classList.remove('editing');
+    clone.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
+    clone.querySelectorAll('.tab-panel').forEach(e => e.classList.remove('active'));
+    clone.querySelector('#tabs').innerHTML = '';
+    clone.querySelectorAll('.subnav, .stepper').forEach(e => e.remove());
+    clone.querySelectorAll('.subtab').forEach(e => e.classList.remove('active'));
+    clone.querySelectorAll('.tab-panel').forEach(e => e.classList.remove('show-all'));
+    clone.querySelector('#btn-edit').textContent = 'Edit';
+    clone.querySelector('#btn-edit').classList.remove('on');
+    const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = 'Cell_and_Tissue_Lysis.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+</script>
+</body>
+</html>
